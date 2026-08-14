@@ -34,7 +34,18 @@ export const registerSchema = z
       .min(8, 'Use at least 8 characters')
       .max(72, 'Password must be 72 characters or fewer'),
     confirmPassword: z.string().min(1, 'Confirm your password'),
-    professionalType: z.enum(PROFESSIONAL_TYPES).optional(),
+    /**
+     * Optional, and genuinely so. An unselected `<select>` submits an empty
+     * string, which `.optional()` does not treat as absent — `undefined` is
+     * absent, `''` is a value, and the enum rejected it. The effect was that
+     * anyone who left this dropdown alone could not register at all, which an
+     * end-to-end test caught. Empty input is normalised to "not provided"
+     * before the enum sees it.
+     */
+    professionalType: z.preprocess(
+      (value) => (value === '' || value === null ? undefined : value),
+      z.enum(PROFESSIONAL_TYPES).optional()
+    ),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Passwords do not match',

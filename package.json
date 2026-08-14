@@ -1,0 +1,21 @@
+{
+  "name": "clientradar",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ClientRadar — opportunity discovery for freelancers. Root package exists to host the end-to-end suite, which spans both client and server.",
+  "scripts": {
+    "test": "npm run test:server && npm run test:e2e",
+    "test:server": "npm --prefix server test",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:report": "playwright show-report",
+    "typecheck": "npm --prefix server run typecheck && npm --prefix client exec tsc -b",
+    "lint": "npm --prefix client run lint",
+    "build": "npm --prefix server run build && npm --prefix client run build",
+    "verify": "npm run typecheck && npm run lint && npm run test:server && npm run build"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1"
+  }
+}

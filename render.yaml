@@ -21,7 +21,13 @@ services:
     runtime: node
     plan: free
     rootDir: server
-    buildCommand: npm ci && npx prisma generate && npm run build
+    # `--include=dev` is required, not optional. NODE_ENV=production makes npm
+    # set omit=dev, which skips every devDependency — but the build needs them:
+    # typescript to compile, @types/* to typecheck, prisma to generate. Without
+    # this flag the build fails with dozens of TS7016 "could not find a
+    # declaration file" errors. The runtime still needs only `dependencies`,
+    # because `npm start` runs the compiled JavaScript in dist/.
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
     # `migrate deploy` applies committed migrations without prompting, which is
     # the only safe form to run automatically against a live database.
     startCommand: npx prisma migrate deploy && npm start

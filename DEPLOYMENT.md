@@ -81,13 +81,28 @@ no real values.
 | **Branch** | `main` |
 | **Root Directory** | `server` |
 | **Runtime** | Node |
-| **Build Command** | `npm install && npx prisma generate && npm run build` |
+| **Build Command** | `npm ci --include=dev && npx prisma generate && npm run build` |
 | **Start Command** | `npm start` |
 | **Instance Type** | Free |
 
 **Root Directory must be `server`.** Leaving it blank makes Render look for
 `package.json` in the project root, where there isn't one, and the build fails
 immediately.
+
+**`--include=dev` is required, not decoration.** Because `NODE_ENV=production`
+is set below, npm sets `omit=dev` and skips every devDependency — including
+`typescript` and all the `@types/*` packages the compiler needs. Drop the flag
+and the build dies with dozens of errors like:
+
+```
+error TS7016: Could not find a declaration file for module 'express'
+```
+
+Confusingly, `tsc` still *runs*, because `@types/node` arrives as a transitive
+dependency of something else. Only the type packages go missing.
+
+The running server is unaffected: `npm start` executes the compiled JavaScript
+in `dist/`, which needs only `dependencies`.
 
 ### 2.3 Add the environment variables
 
@@ -262,6 +277,15 @@ it. This is expected, not a bug.
 
 **Render build fails: "Could not find package.json".**
 Root Directory is not set to `server`.
+
+**Render build fails with many `TS7016: Could not find a declaration file` errors.**
+The Build Command is missing `--include=dev`. With `NODE_ENV=production` set,
+npm skips devDependencies, so `typescript` and the `@types/*` packages the
+compiler needs are never installed. Use exactly:
+
+```
+npm ci --include=dev && npx prisma generate && npm run build
+```
 
 **Refreshing on `/dashboard` gives a 404 from Netlify.**
 `client/netlify.toml` already handles this by redirecting all routes to

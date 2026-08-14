@@ -17,7 +17,9 @@
     "turso:schema": "tsx scripts/turso-schema.ts",
     "turso:push": "tsx scripts/turso-push.ts",
     "turso:verify": "tsx scripts/turso-verify.ts",
-    "turso:import": "tsx scripts/turso-import.ts"
+    "turso:import": "tsx scripts/turso-import.ts",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -42,8 +44,11 @@
     "@types/express": "^4.17.21",
     "@types/jsonwebtoken": "^9.0.7",
     "@types/node": "^22.13.1",
+    "@types/supertest": "^7.2.1",
     "prisma": "^6.3.1",
+    "supertest": "^7.2.2",
     "tsx": "^4.19.2",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "vitest": "^4.1.10"
   }
 }
