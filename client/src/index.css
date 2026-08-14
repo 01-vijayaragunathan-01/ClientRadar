@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   ClientRadar design tokens.
+
+   This file is the Tailwind configuration and nothing else — every visual
+   decision in the app is expressed as a Tailwind utility class in JSX.
+   There are deliberately no hand-written CSS rules below.
+
+   The palette is monochrome by design: opportunity signals are communicated
+   through weight, fill, border and typography rather than hue, so that a
+   score of 91 and a score of 44 read differently without colour-coding.
+   ───────────────────────────────────────────────────────────────────────── */
+
+@theme {
+  /* Surfaces — darkest to lightest */
+  --color-ink: #08080a;
+  --color-panel: #0d0d10;
+  --color-raised: #131317;
+  --color-elevated: #1a1a20;
+
+  /* Hairlines */
+  --color-line: #1c1c22;
+  --color-line-soft: #141419;
+  --color-line-strong: #2b2b34;
+
+  /* Type */
+  --color-chalk: #fafafa;
+  --color-ash: #9a9aa4;
+  --color-slate: #61616c;
+  --color-faint: #3a3a44;
+
+  /* Typefaces */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Inter Tight", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  /* Motion */
+  --animate-marquee: marquee 46s linear infinite;
+  --animate-marquee-reverse: marquee-reverse 52s linear infinite;
+  --animate-sweep: sweep 2.6s ease-in-out infinite;
+  --animate-breathe: breathe 4.5s ease-in-out infinite;
+
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes marquee-reverse {
+    from {
+      transform: translateX(-50%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes sweep {
+    0% {
+      transform: translateX(-100%);
+    }
+    60%,
+    100% {
+      transform: translateX(300%);
+    }
+  }
+  @keyframes breathe {
+    0%,
+    100% {
+      opacity: 0.35;
+    }
+    50% {
+      opacity: 0.9;
+    }
+  }
+}

@@ -1,0 +1,36 @@
+<!doctype html>
+
+<!--
+  No `scroll-smooth` on this element: CSS smooth scrolling desynchronises
+  ScrollTrigger and stops pinned sections from holding. Anchor navigation calls
+  scrollIntoView({ behavior: 'smooth' }) instead — see scrollToSection().
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Safari and older browsers ignore SVG icons; both fall back to this. -->
+    <link rel="alternate icon" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="ClientRadar — Find businesses that need what you offer. Discover qualified opportunities matched to your services, with an explainable score behind every match."
+    />
+    <meta name="theme-color" content="#08080A" />
+    <meta name="color-scheme" content="dark" />
+    <title>ClientRadar — Find businesses that need what you offer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Inter+Tight:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body
+    class="min-h-screen bg-ink font-sans text-[15px] leading-relaxed text-chalk antialiased selection:bg-chalk selection:text-ink [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-line-strong [&::-webkit-scrollbar-track]:bg-ink [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar]:w-1.5"
+  >
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

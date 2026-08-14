@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- ClientRadar mark: concentric radar rings with a sweep line, matching the
+       Logo component in components/layout/Logo.tsx.
+
+       Drawn on a dark tile rather than a transparent background: browser tab
+       strips are light in most themes, and a white-on-transparent mark would
+       disappear entirely against them. -->
+  <rect width="64" height="64" rx="14" fill="#08080A" />
+
+  <g transform="translate(32 32)" fill="none" stroke="#FAFAFA" stroke-linecap="round">
+    <circle r="20" stroke-width="2" opacity="0.25" />
+    <circle r="12" stroke-width="2" opacity="0.55" />
+    <!-- Sweep, angled to match the logo's 45° reach toward the upper right. -->
+    <path d="M0 0 L17 -11" stroke-width="3" />
+  </g>
+
+  <circle cx="32" cy="32" r="4" fill="#FAFAFA" />
+</svg>

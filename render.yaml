@@ -1,0 +1,66 @@
+# Render blueprint for the ClientRadar API.
+#
+# Create the service from this file with Render's "New > Blueprint" flow, then
+# fill in the values marked sync:false in the dashboard.
+#
+# IMPORTANT — storage. Render's filesystem is ephemeral: a plain SQLite file is
+# wiped on every deploy and every restart. Two supported options:
+#
+#   1. Turso (recommended, has a free tier). Keeps SQLite/libSQL, works from
+#      anywhere, and needs no disk. Set DATABASE_URL to the libsql:// URL and
+#      TURSO_AUTH_TOKEN to the token.
+#   2. A Render persistent disk (paid). Mount it and point DATABASE_URL at a
+#      file on the mount, e.g. file:/var/data/prod.db
+#
+# The free instance type also sleeps after inactivity, so the first request
+# after a pause takes ~30s to wake. That is expected, not a bug.
+
+services:
+  - type: web
+    name: clientradar-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm ci && npx prisma generate && npm run build
+    # `migrate deploy` applies committed migrations without prompting, which is
+    # the only safe form to run automatically against a live database.
+    startCommand: npx prisma migrate deploy && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+
+      # libsql://<db>-<org>.turso.io  — see the storage note above.
+      - key: DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+
+      # Sessions. Render can generate this one for you.
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: AUTH_TOKEN_TTL
+        value: 7d
+
+      # Must be the exact Netlify origin, no trailing slash — it is the CORS
+      # allow-list and the cookie's cross-site partner.
+      - key: FRONTEND_URL
+        sync: false
+
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: AI_MODEL
+        value: nvidia/nemotron-3-super-120b-a12b:free
+      - key: AI_MODEL_FALLBACKS
+        value: openai/gpt-oss-20b:free,nvidia/nemotron-3-nano-30b-a3b:free
+
+      # Optional: enables creator (YouTube) discovery.
+      - key: YOUTUBE_API_KEY
+        sync: false
+
+      - key: BUSINESS_DATA_PROVIDER
+        value: openstreetmap
+      - key: ADMIN_EMAILS
+        value: buildforscale@gmail.com

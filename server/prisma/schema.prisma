@@ -1,0 +1,300 @@
+// ClientRadar database schema.
+//
+// SQLite has no native enum support, so fields that are conceptually enums
+// (role, availability) are stored as strings and constrained at the validation
+// layer instead. List-shaped fields are stored as JSON strings for the same
+// reason and are always read back through a parser that tolerates bad data.
+
+generator client {
+  provider = "prisma-client-js"
+  // Required to talk to Turso (libSQL) over the network. Local file databases
+  // continue to work unchanged — the adapter is only used when DATABASE_URL is
+  // a libsql:// URL.
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Runtime configuration editable from the admin screen. Values here override
+/// the matching environment variable, so operational changes — swapping the AI
+/// model when a free one is withdrawn — no longer need a redeploy.
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+}
+
+model User {
+  id           String @id @default(cuid())
+  name         String
+  email        String @unique
+  passwordHash String
+
+  /// "PROVIDER" is the only role in the MVP; there is no customer-facing login.
+  role String @default("PROVIDER")
+
+  professionalType       String?
+  hasCompletedOnboarding Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  profile ProviderProfile?
+  leads   Lead[]
+  niches  ProviderNiche[]
+  runs    DiscoveryRun[]
+
+  @@index([email])
+}
+
+/// One record per lead-generation run: what was asked for, what came back, and
+/// how long it took. Kept so a provider can see their own search history and so
+/// the admin screen can show real usage rather than inferring it from lead rows.
+model DiscoveryRun {
+  id String @id @default(cuid())
+
+  userId  String
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nicheId String?
+  niche   ProviderNiche? @relation(fields: [nicheId], references: [id], onDelete: SetNull)
+
+  /// What the provider asked for.
+  area           String
+  resolvedArea   String @default("")
+  region         String @default("india")
+  category       String
+  categoryLabel  String @default("")
+  requestedCount Int    @default(0)
+
+  /// Which data source answered: "openstreetmap" or "youtube".
+  source String @default("openstreetmap")
+
+  /// What the run actually did. These are the same counters the UI shows after
+  /// a search, preserved so the number is not lost on refresh.
+  scanned           Int @default(0)
+  alreadySeen       Int @default(0)
+  noMatchingService Int @default(0)
+  created           Int @default(0)
+
+  competitionLevel String @default("medium")
+  durationMs       Int    @default(0)
+
+  /// Set when a run failed, so repeated upstream problems are visible instead
+  /// of silently producing empty results.
+  errorMessage String?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([nicheId])
+}
+
+/// One line of work a provider offers. A freelancer commonly runs several at
+/// once — websites and video editing, say — and each targets different
+/// businesses, so they are scored and de-duplicated independently rather than
+/// being flattened into one profile.
+model ProviderNiche {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Short label the provider picks, e.g. "Web development".
+  name             String
+  description      String @default("")
+  professionalType String @default("")
+
+  /// JSON string arrays.
+  services         String @default("[]")
+  targetIndustries String @default("[]")
+
+  budgetMin Int    @default(0)
+  budgetMax Int    @default(0)
+  currency  String @default("INR")
+
+  city     String @default("")
+  radiusKm Int    @default(25)
+
+  /// The niche used when a search does not name one.
+  isActive Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  leads Lead[]
+  runs  DiscoveryRun[]
+
+  @@index([userId])
+}
+
+model ProviderProfile {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  description      String @default("")
+  professionalType String @default("")
+
+  /// JSON string arrays of service and industry ids.
+  services         String @default("[]")
+  targetIndustries String @default("[]")
+
+  city     String @default("")
+  state    String @default("")
+  country  String @default("India")
+  radiusKm Int    @default(25)
+
+  budgetMin Int    @default(0)
+  budgetMax Int    @default(0)
+  currency  String @default("INR")
+
+  availability String @default("available_now")
+
+  profileCompleteness Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+/// A business discovered from an external provider, cached so repeat searches
+/// over the same area do not hammer the upstream API.
+model Business {
+  id String @id @default(cuid())
+
+  /// Stable upstream identity, e.g. "osm:node/123456". Unique so the same
+  /// place discovered by two different providers can never be stored twice.
+  externalId String @unique
+  source     String @default("openstreetmap")
+
+  name     String
+  category String
+  /// Free-text label shown in the UI, e.g. "Restaurant".
+  categoryLabel String @default("")
+
+  address String @default("")
+  city    String @default("")
+  area    String @default("")
+
+  /// Populated for every lead, Indian or international, so currency and
+  /// outreach expectations can be set correctly.
+  country     String @default("")
+  countryCode String @default("")
+  currency    String @default("")
+
+  /// Null for entities that genuinely have no location — an online creator is
+  /// not at coordinates, and storing 0,0 would place them in the Atlantic and
+  /// quietly corrupt every distance calculation.
+  latitude  Float?
+  longitude Float?
+
+  /// Followers or subscribers, where the source publishes a count. Drives the
+  /// opportunity-size factor for creators the way review volume would for a
+  /// physical business.
+  audienceSize Int?
+
+  // Contact and presence signals. Null means the upstream data did not carry
+  // the tag — which is "not detected", never "does not exist".
+  phone     String?
+  email     String?
+  website   String?
+  facebook  String?
+  instagram String?
+  /// Operating company or named contact where the source records one. Map data
+  /// carries no personal owner names, so this is frequently null by design.
+  operator  String?
+
+  openingHours String?
+  cuisine      String?
+  brand        String?
+
+  /// Set when the business has a website and we fetched its homepage once.
+  /// "unreachable" is itself a finding worth selling against.
+  websiteStatus    String?
+  /// JSON array of weakness ids from the website audit.
+  websiteIssues    String    @default("[]")
+  websiteCheckedAt DateTime?
+
+  /// Contact details published on the business's own site. Frequently the only
+  /// way to reach an international lead, whose map listing often carries no
+  /// phone or email at all.
+  siteEmails  String  @default("[]")
+  sitePhones  String  @default("[]")
+  contactPage String?
+  siteSocials String  @default("[]")
+
+  /// Whole upstream tag bag, kept as JSON so new signals can be derived later
+  /// without re-fetching every business.
+  rawTags String @default("{}")
+
+  /// Last time the upstream record itself was edited — drives the freshness
+  /// factor in scoring.
+  sourceUpdatedAt DateTime?
+
+  fetchedAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  leads Lead[]
+
+  @@index([city, category])
+  @@index([category])
+}
+
+/// One discovered opportunity, scoped to the provider it was surfaced for.
+model Lead {
+  id String @id @default(cuid())
+
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  /// Which line of work surfaced this lead. Nullable only for rows created
+  /// before niches existed; every new lead carries one.
+  nicheId String?
+  niche   ProviderNiche? @relation(fields: [nicheId], references: [id], onDelete: SetNull)
+
+  /// Final 0-100 match score, plus every component that produced it, so the
+  /// number stays explainable long after the run that generated it.
+  score           Float
+  industryFit     Float
+  serviceGapFit   Float
+  locationFit     Float
+  budgetFit       Float
+  opportunitySize Float
+  freshness       Float
+  competition     Float
+
+  /// JSON arrays: the gaps detected, the human-readable reasons, and the
+  /// services the provider could sell against them.
+  detectedNeeds String @default("[]")
+  reasons       String @default("[]")
+  services      String @default("[]")
+
+  competitionLevel String @default("low")
+  distanceKm       Float  @default(0)
+
+  status String @default("new")
+  notes  String @default("")
+
+  /// The filters that produced this lead, for "why am I seeing this".
+  searchArea     String @default("")
+  searchCategory String @default("")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  /// Repeat searches never return the same business twice for the same line of
+  /// work. Scoping to the niche is deliberate: a café can legitimately be a
+  /// lead for both website work and video editing, and a single
+  /// (user, business) key would hide it from the second niche forever.
+  @@unique([userId, nicheId, businessId])
+  @@index([userId, status])
+  @@index([userId, score])
+  @@index([userId, nicheId])
+}

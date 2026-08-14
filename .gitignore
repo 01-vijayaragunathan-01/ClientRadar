@@ -1,0 +1,46 @@
+# ─── Dependencies ─────────────────────────────────────────────────────────────
+node_modules/
+.pnp
+.pnp.js
+
+# ─── Build output ─────────────────────────────────────────────────────────────
+dist/
+build/
+.vite/
+*.tsbuildinfo
+
+# ─── Secrets ──────────────────────────────────────────────────────────────────
+# Never commit a real .env: it holds the OpenRouter key, the Turso token and the
+# session secret. .env.example is committed instead and documents every value.
+.env
+.env.*
+!.env.example
+
+# ─── Database ─────────────────────────────────────────────────────────────────
+# The local SQLite file is developer scratch data. Production lives on Turso.
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+server/prisma/dev.db*
+
+# ─── Editor and agent tooling ─────────────────────────────────────────────────
+# .claude holds local assistant settings and scratch state. It is not part of the
+# application: nothing imports it and no build step reads it, so the project runs
+# identically without it.
+.claude/
+.commandcode/
+.cursor/
+.idea/
+.vscode/
+*.swp
+
+# ─── OS noise ─────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-error.log*
